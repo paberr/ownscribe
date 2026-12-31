@@ -83,7 +83,8 @@ def parse_transcript(text: str) -> TranscriptResult | None:
             continue
 
         if m := _STAMPED_LINE_RE.match(line):
-            segments.append(Segment(text=m.group("text").strip(), start=_parse_time(m), end=0.0))
+            # A stamped line inside a speaker's turn continues that turn.
+            segments.append(Segment(text=m.group("text").strip(), start=_parse_time(m), end=0.0, speaker=speaker))
             continue
 
         # Body line following a speaker header.
