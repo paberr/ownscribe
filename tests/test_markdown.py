@@ -6,6 +6,7 @@ from ownscribe.output.markdown import (
     format_transcript,
     parse_transcript,
 )
+from ownscribe.transcription.models import Segment, TranscriptResult
 
 
 class TestFormatTime:
@@ -52,6 +53,22 @@ class TestParseTranscript:
 
         assert parsed is not None
         assert parsed.speaker_text == diarized_transcript.speaker_text
+
+    def test_round_trip_keeps_speaker_across_a_turn(self):
+        result = TranscriptResult(
+            segments=[
+                Segment(text="Hi, let's get started.", start=0.0, end=2.0, speaker="SPEAKER_00"),
+                Segment(text="First topic is the budget.", start=2.0, end=5.0, speaker="SPEAKER_00"),
+                Segment(text="Sounds good.", start=5.0, end=6.0, speaker="SPEAKER_01"),
+            ],
+            language="en",
+        )
+
+        parsed = parse_transcript(format_transcript(result))
+
+        assert parsed is not None
+        assert [seg.speaker for seg in parsed.segments] == ["SPEAKER_00", "SPEAKER_00", "SPEAKER_01"]
+        assert parsed.speaker_text == result.speaker_text
 
     def test_drops_timestamps_and_heading(self, sample_transcript):
         parsed = parse_transcript(format_transcript(sample_transcript))
